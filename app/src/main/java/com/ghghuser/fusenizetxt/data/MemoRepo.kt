@@ -609,6 +609,18 @@ object MemoRepo {
         return renameInternal(ctx, uri, "$b.txt")
     }
 
+    /** 手動改名で、自分自身以外の既存ファイルと同名になるか */
+    fun renameWouldConflict(ctx: Context, uri: Uri, base: String): Boolean {
+        val b = sanitizeBase(base)
+        if (b.isEmpty()) return false
+        val want = "$b.txt"
+        val current = displayName(ctx, uri)
+        if (current == want) return false
+        val taken = takenNames(ctx)
+        current?.let { taken.remove(it.lowercase()) }
+        return want.lowercase() in taken
+    }
+
     private fun renameInternal(ctx: Context, uri: Uri, want: String): Saved? {
         val current = displayName(ctx, uri)
         if (current == want) return Saved(uri, want)

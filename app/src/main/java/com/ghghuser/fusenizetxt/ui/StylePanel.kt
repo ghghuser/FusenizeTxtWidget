@@ -55,11 +55,12 @@ fun StylePanel(
         if (pageCount > 1) {
             SliderRow("ページ数タブの太さ (dp)", style.tabHeightDp, 14, 48) { onChange(style.copy(tabHeightDp = it)) }
             Text("タブの表示", style = MaterialTheme.typography.labelLarge)
-            val tl = listOf("数字", "タイトル", "なし")
+            val tl = listOf("なし", "数字", "タイトル")
+            val tlVal = intArrayOf(2, 0, 1) // 保存値: 0=数字 1=タイトル 2=なし
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 tl.forEachIndexed { i, l ->
                     SegmentedButton(
-                        selected = style.tabLabel == i, onClick = { onChange(style.copy(tabLabel = i)) },
+                        selected = style.tabLabel == tlVal[i], onClick = { onChange(style.copy(tabLabel = tlVal[i])) },
                         shape = SegmentedButtonDefaults.itemShape(i, tl.size),
                     ) { Text(l) }
                 }
