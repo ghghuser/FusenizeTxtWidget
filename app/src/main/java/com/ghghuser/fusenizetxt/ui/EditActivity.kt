@@ -185,6 +185,8 @@ class EditActivity : ComponentActivity() {
     private var text by mutableStateOf(TextFieldValue(""))
     private var style by mutableStateOf(WidgetStyle())
     private var fileName by mutableStateOf("")
+    /** 手動改名で既存と同名になる場合の確認待ち（null=なし） */
+    private var dupRenameBase by mutableStateOf<String?>(null)
     private var keepOn by mutableStateOf(false)
     private var charsetName by mutableStateOf("UTF-8")
     private var pendingEnc by mutableStateOf<ByteArray?>(null)
@@ -524,7 +526,7 @@ class EditActivity : ComponentActivity() {
         }
     }
 
-    private fun renameManually(base: String) {
+    private fun renameManually(base: String, confirmedDup: Boolean = false) {
         saveNow()
         val ctx = applicationContext
         val wid = widgetId
@@ -532,6 +534,10 @@ class EditActivity : ComponentActivity() {
         FusenApp.scope.launch {
             FusenApp.saveMutex.withLock {
                 val u = uriRef.get() ?: return@withLock
+                if (!confirmedDup && MemoRepo.renameWouldConflict(ctx, u, base)) {
+                    withContext(Dispatchers.Main) { dupRenameBase = base }
+                    return@withLock
+                }
                 val r = MemoRepo.renameTo(ctx, u, base)
                 if (r == null) {
                     withContext(Dispatchers.Main) {
@@ -969,7 +975,7 @@ class EditActivity : ComponentActivity() {
                                     })
                                 }
                                 if (widgetMode) {
-                                    CompactMenuItem(text = { Text("📋 アプリの一覧を開く") }, onClick = {
+                                    CompactMenuItem(text = { Text("📋 テキスト一覧を開く") }, onClick = {
                                         menuOpen = false
                                         closeAndSave()
                                         startActivity(Intent(this@EditActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -1402,6 +1408,20 @@ class EditActivity : ComponentActivity() {
                     }) { Text("変更") }
                 },
                 dismissButton = { TextButton(onClick = { dlg = Dlg.NONE }) { Text("キャンセル") } },
+            )
+        }
+        dupRenameBase?.let { b ->
+            AlertDialog(
+                onDismissRequest = { dupRenameBase = null },
+                title = { Text("同名のファイルあり") },
+                text = { Text("「${MemoRepo.sanitizeBase(b)}.txt」は保存先に既存。続けると末尾に (2) などを付けて変更。") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        dupRenameBase = null
+                        renameManually(b, confirmedDup = true)
+                    }) { Text("連番を付けて変更") }
+                },
+                dismissButton = { TextButton(onClick = { dupRenameBase = null }) { Text("戻る") } },
             )
         }
     }
