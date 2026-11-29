@@ -62,6 +62,7 @@ import androidx.lifecycle.lifecycleScope
 import com.ghghuser.fusenizetxt.FusenApp
 import androidx.compose.foundation.combinedClickable
 import kotlinx.coroutines.sync.withLock
+import com.ghghuser.fusenizetxt.data.Failure
 import com.ghghuser.fusenizetxt.data.Importer
 import com.ghghuser.fusenizetxt.data.MemoRepo
 import com.ghghuser.fusenizetxt.data.Store
@@ -208,7 +209,7 @@ class MainActivity : ComponentActivity() {
                         kotlinx.coroutines.delay(600)
                         creating = false
                         if (s != null) openEditor(s.uri, isNew = true)
-                        else toast("作成に失敗")
+                        else toast("作成に失敗" + Failure.suffix())
                     }
                 }) { Text("＋", fontSize = 24.sp) }
             },
@@ -352,7 +353,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                     n
                                 }
-                                toast(if (ok == targets.size) "${ok}件を削除" else "${ok}件を削除（${targets.size - ok}件は削除に失敗）")
+                                toast(if (ok == targets.size) "${ok}件を削除" else "${ok}件を削除（${targets.size - ok}件は削除に失敗${Failure.suffix()}）")
                                 FusenApp.refreshWidgets(applicationContext)
                                 tick++
                             }

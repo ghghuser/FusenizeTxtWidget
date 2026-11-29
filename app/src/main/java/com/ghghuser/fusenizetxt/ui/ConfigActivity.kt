@@ -50,6 +50,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.ghghuser.fusenizetxt.FusenApp
+import com.ghghuser.fusenizetxt.data.Failure
 import com.ghghuser.fusenizetxt.data.Importer
 import com.ghghuser.fusenizetxt.data.MemoRepo
 import com.ghghuser.fusenizetxt.data.Store
@@ -112,7 +113,7 @@ class ConfigActivity : ComponentActivity() {
 
     private fun finishWith(name: String?, uri: Uri?) {
         if (uri == null) {
-            errorText = "メモの用意に失敗（保存先に作成できず）"
+            errorText = "メモの用意に失敗（保存先に作成できず）" + Failure.suffix()
             busy = false
             return
         }
