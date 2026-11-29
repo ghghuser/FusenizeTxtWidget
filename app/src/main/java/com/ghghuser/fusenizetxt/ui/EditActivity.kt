@@ -975,7 +975,7 @@ class EditActivity : ComponentActivity() {
                                     })
                                 }
                                 if (widgetMode) {
-                                    CompactMenuItem(text = { Text("📋 テキスト一覧を開く") }, onClick = {
+                                    CompactMenuItem(text = { Text("📋 一覧を開く") }, onClick = {
                                         menuOpen = false
                                         closeAndSave()
                                         startActivity(Intent(this@EditActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
