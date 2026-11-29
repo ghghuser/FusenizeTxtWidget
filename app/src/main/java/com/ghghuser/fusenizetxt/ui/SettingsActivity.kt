@@ -23,6 +23,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -388,6 +391,25 @@ class SettingsActivity : ComponentActivity() {
                 if (bkStatus.isNotEmpty()) {
                     Text("前回: $bkStatus", style = MaterialTheme.typography.labelSmall)
                 }
+                HorizontalDivider()
+
+                Text("言語", style = MaterialTheme.typography.titleMedium)
+                var lang by remember { mutableStateOf(store.language) }
+                val langs = listOf("ja" to "日本語", "en" to "English（準備中）")
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    langs.forEachIndexed { i, (code, label) ->
+                        SegmentedButton(
+                            selected = lang == code,
+                            enabled = code == "ja",
+                            onClick = {
+                                lang = code
+                                store.language = code
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(i, langs.size),
+                        ) { Text(label) }
+                    }
+                }
+                Text("現在は日本語のみ。英語は今後対応。", style = MaterialTheme.typography.labelSmall)
                 HorizontalDivider()
 
                 Text("FusenizeTxt v${versionName()}", style = MaterialTheme.typography.labelSmall)
