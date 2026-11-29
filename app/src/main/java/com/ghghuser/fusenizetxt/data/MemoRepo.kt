@@ -506,6 +506,7 @@ object MemoRepo {
             Store(ctx).storageNote = notes.joinToString(" / ") + (if (local != null) " → アプリ内に作成（ファイルアプリには非表示）" else "")
             return local
         } catch (e: Exception) {
+            Failure.record(e)
             return null
         }
     }
@@ -554,6 +555,7 @@ object MemoRepo {
             Saved(Uri.fromFile(f), f.name)
         }
     } catch (e: Exception) {
+        Failure.record(e)
         null
     }
 
@@ -572,9 +574,14 @@ object MemoRepo {
         val meta = Store(ctx).meta(uri.toString())
         val bytes = encode(text, meta) ?: return SaveOutcome(null, encodeError = true)
         try {
-            val out = ctx.contentResolver.openOutputStream(uri, "wt") ?: return SaveOutcome(null)
+            val out = ctx.contentResolver.openOutputStream(uri, "wt")
+            if (out == null) {
+                Failure.record("書き込み先を開けない")
+                return SaveOutcome(null)
+            }
             out.use { it.write(bytes) }
         } catch (e: Exception) {
+            Failure.record(e)
             return SaveOutcome(null)
         }
         var cur = uri
@@ -631,20 +638,31 @@ object MemoRepo {
             if (isLocal(uri)) {
                 val src = File(uri.path ?: return null)
                 val dst = File(src.parentFile, target)
-                if (!src.renameTo(dst)) return null
+                if (!src.renameTo(dst)) {
+                    Failure.record("名前を変更できない")
+                    return null
+                }
                 val newUri = Uri.fromFile(dst)
                 Store(ctx).replaceUri(uri.toString(), newUri.toString())
                 Saved(newUri, dst.name)
             } else if (isMedia(uri)) {
                 val cv = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, target) }
-                if (ctx.contentResolver.update(uri, cv, null, null) <= 0) return null
+                if (ctx.contentResolver.update(uri, cv, null, null) <= 0) {
+                    Failure.record("名前を変更できない")
+                    return null
+                }
                 Saved(uri, displayName(ctx, uri) ?: target)
             } else {
-                val newUri = DocumentsContract.renameDocument(ctx.contentResolver, uri, target) ?: return null
+                val newUri = DocumentsContract.renameDocument(ctx.contentResolver, uri, target)
+                if (newUri == null) {
+                    Failure.record("名前を変更できない")
+                    return null
+                }
                 Store(ctx).replaceUri(uri.toString(), newUri.toString())
                 Saved(newUri, displayName(ctx, newUri) ?: target)
             }
         } catch (e: Exception) {
+            Failure.record(e)
             null
         }
     }
@@ -654,6 +672,7 @@ object MemoRepo {
         else if (isMedia(uri)) ctx.contentResolver.delete(uri, null, null) > 0
         else DocumentsContract.deleteDocument(ctx.contentResolver, uri)
     } catch (e: Exception) {
+        Failure.record(e)
         false
     }
 

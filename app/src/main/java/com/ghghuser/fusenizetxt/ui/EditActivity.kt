@@ -85,6 +85,7 @@ import androidx.lifecycle.lifecycleScope
 import com.ghghuser.fusenizetxt.FusenApp
 import com.ghghuser.fusenizetxt.R
 import com.ghghuser.fusenizetxt.data.Drafts
+import com.ghghuser.fusenizetxt.data.Failure
 import com.ghghuser.fusenizetxt.data.FileMeta
 import com.ghghuser.fusenizetxt.data.History
 import com.ghghuser.fusenizetxt.data.MemoRepo
@@ -459,7 +460,7 @@ class EditActivity : ComponentActivity() {
                         Toast.makeText(
                             ctx,
                             if (outcome.encodeError) "この文字コードで表せない文字があり保存不可（メニューの「UTF-8に変換して保存」を利用。内容は端末内に退避済み）"
-                            else "保存に失敗（内容は端末内に退避済み）",
+                            else "保存に失敗" + Failure.suffix() + "（内容は端末内に退避済み）",
                             Toast.LENGTH_LONG,
                         ).show()
                     }
@@ -541,7 +542,7 @@ class EditActivity : ComponentActivity() {
                 val r = MemoRepo.renameTo(ctx, u, base)
                 if (r == null) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(ctx, "ファイル名の変更に失敗", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(ctx, "ファイル名の変更に失敗" + Failure.suffix(), Toast.LENGTH_SHORT).show()
                     }
                 } else {
                     Drafts.delete(ctx, u)
@@ -575,7 +576,7 @@ class EditActivity : ComponentActivity() {
                 val u = uriRef.get() ?: return@withLock
                 val r = MemoRepo.autoRename(ctx, u, t)
                 if (r == null) {
-                    withContext(Dispatchers.Main) { Toast.makeText(ctx, "ファイル名の変更に失敗", Toast.LENGTH_SHORT).show() }
+                    withContext(Dispatchers.Main) { Toast.makeText(ctx, "ファイル名の変更に失敗" + Failure.suffix(), Toast.LENGTH_SHORT).show() }
                     return@withLock
                 }
                 uriRef.set(r.uri)
@@ -612,7 +613,7 @@ class EditActivity : ComponentActivity() {
                     } else {
                         deleted = false
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(ctx, "削除に失敗", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx, "削除に失敗" + Failure.suffix(), Toast.LENGTH_SHORT).show()
                         }
                         return@withLock
                     }
