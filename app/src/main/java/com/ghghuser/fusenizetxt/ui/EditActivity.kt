@@ -165,6 +165,7 @@ class EditActivity : ComponentActivity() {
         const val EXTRA_NAV = "fusen_nav" // 一覧の並び（左右スワイプで前後のメモへ移る用）
         const val EXTRA_NAV_IDX = "fusen_nav_idx"
         const val EXTRA_KB = "fusen_kb" // 前のメモでキーボードが開いていたか
+        const val EXTRA_LINE = "fusen_line" // ウィジェットでタップした行（0始まり）。その行の先頭から開く
         const val EXTRA_NEW = "fusen_new" // 一覧の＋で作ったばかりのメモ（空のまま閉じたら削除する）
         private const val FORCE_RESAVE = "\u0000"
     }
@@ -310,7 +311,21 @@ class EditActivity : ComponentActivity() {
                 shown = draft.text
                 Toast.makeText(ctx, "未保存だった内容を復元", Toast.LENGTH_LONG).show()
             }
-            text = TextFieldValue(shown, TextRange(shown.length))
+            // ウィジェットでタップした行があれば、その行の先頭にカーソルを置く（なければ末尾）
+            val tapLine = if (widgetMode) intent.getIntExtra(EXTRA_LINE, -1) else -1
+            var caret = shown.length
+            if (tapLine >= 0) {
+                var off = 0
+                var n = 0
+                while (n < tapLine) {
+                    val nl = shown.indexOf('\n', off)
+                    if (nl < 0) { off = shown.length; break }
+                    off = nl + 1
+                    n++
+                }
+                caret = off.coerceIn(0, shown.length)
+            }
+            text = TextFieldValue(shown, TextRange(caret))
             store.addRecent(u.toString())
             loaded = true
         }
