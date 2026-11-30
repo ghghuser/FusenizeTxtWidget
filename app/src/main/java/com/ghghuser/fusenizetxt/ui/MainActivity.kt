@@ -300,18 +300,11 @@ class MainActivity : ComponentActivity() {
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            (if (r.uri.toString() in selected) "☑ " else if (selected.isNotEmpty()) "☐ " else "") +
-                                                (if (r.manual) "🐾 " else "🌱 ") +
-                                                MemoRepo.shownTitle(r.name, r.manual),
-                                            modifier = Modifier.weight(1f, fill = false),
-                                            maxLines = 1, overflow = TextOverflow.Ellipsis, color = onBg, style = MaterialTheme.typography.bodyLarge)
-                                        if (r.rem != null) {
-                                            Text("⏰", modifier = Modifier.clickable { remDetail = r }.padding(horizontal = 6.dp, vertical = 2.dp),
-                                                style = MaterialTheme.typography.bodyLarge)
-                                        }
-                                    }
+                                    Text(
+                                        (if (r.uri.toString() in selected) "☑ " else if (selected.isNotEmpty()) "☐ " else "") +
+                                            (if (r.manual) "🐾 " else "🌱 ") +
+                                            MemoRepo.shownTitle(r.name, r.manual),
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis, color = onBg, style = MaterialTheme.typography.bodyLarge)
                                     Row(Modifier.fillMaxWidth()) {
                                         Text(
                                             if (r.modified > 0) dateFmt.format(Date(r.modified)) else "",
@@ -326,6 +319,10 @@ class MainActivity : ComponentActivity() {
                                             color = onBg.copy(alpha = 0.5f),
                                         )
                                     }
+                                }
+                                if (r.rem != null) {
+                                    // リマインダー設定中の印（★の左）。タップで日時・繰り返しを表示
+                                    IconButton(onClick = { remDetail = r }) { Text("⏰") }
                                 }
                                 IconButton(onClick = {
                                     store.setFavorite(r.uri.toString(), !r.fav)
