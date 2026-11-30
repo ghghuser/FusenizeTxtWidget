@@ -176,6 +176,7 @@ class EditActivity : ComponentActivity() {
     private var switching = false
     private var wantKb = true
     private var exactWarn by mutableStateOf(false)
+    private var remTick by mutableStateOf(0)
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private val uriRef = AtomicReference<Uri?>(null)
 
@@ -401,6 +402,7 @@ class EditActivity : ComponentActivity() {
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         com.ghghuser.fusenizetxt.data.Reminders.set(applicationContext, u.toString(), com.ghghuser.fusenizetxt.data.Reminder(at, repeat))
+        remTick++
         Toast.makeText(this, "リマインダーを設定", Toast.LENGTH_SHORT).show()
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             val am = getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager
@@ -411,6 +413,7 @@ class EditActivity : ComponentActivity() {
     private fun clearReminder() {
         val u = uriRef.get() ?: return
         com.ghghuser.fusenizetxt.data.Reminders.clear(applicationContext, u.toString())
+        remTick++
         Toast.makeText(this, "リマインダーを解除", Toast.LENGTH_SHORT).show()
     }
 
@@ -789,6 +792,14 @@ class EditActivity : ComponentActivity() {
         var remAt by remember { mutableStateOf(0L) }
         var remRepeat by remember { mutableStateOf(0) }
         var remExists by remember { mutableStateOf(false) }
+        val remNow = remember(remTick, fileName) { uriRef.get()?.let { com.ghghuser.fusenizetxt.data.Reminders.get(applicationContext, it.toString()) } }
+        val openRemind = {
+            val cur = uriRef.get()?.let { com.ghghuser.fusenizetxt.data.Reminders.get(applicationContext, it.toString()) }
+            remAt = cur?.time?.takeIf { it > System.currentTimeMillis() } ?: (System.currentTimeMillis() / 3600000 + 1) * 3600000
+            remRepeat = cur?.repeat ?: 0
+            remExists = cur != null
+            dlg = Dlg.REMIND
+        }
         val focus = remember { FocusRequester() }
         val cs = MaterialTheme.colorScheme
 
@@ -932,6 +943,10 @@ class EditActivity : ComponentActivity() {
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.titleSmall,
                         )
+                        if (remNow != null) {
+                            // 設定中のリマインダー。タップで日時・繰り返しの確認（解除も可）
+                            Text("⏰", modifier = Modifier.clickable { openRemind() }.padding(horizontal = 6.dp, vertical = 2.dp))
+                        }
                         if (keepOn) {
                             // 点灯したままの間は🔆を表示。タップで解除
                             IconButton(onClick = {
@@ -990,11 +1005,7 @@ class EditActivity : ComponentActivity() {
                                 }
                                 CompactMenuItem(text = { Text("リマインダー") }, onClick = {
                                     menuOpen = false
-                                    val cur = uriRef.get()?.let { com.ghghuser.fusenizetxt.data.Reminders.get(applicationContext, it.toString()) }
-                                    remAt = cur?.time?.takeIf { it > System.currentTimeMillis() } ?: (System.currentTimeMillis() / 3600000 + 1) * 3600000
-                                    remRepeat = cur?.repeat ?: 0
-                                    remExists = cur != null
-                                    dlg = Dlg.REMIND
+                                    openRemind()
                                 })
                                 CompactMenuItem(text = { Text("📤 共有（テキスト）") }, onClick = {
                                     menuOpen = false
