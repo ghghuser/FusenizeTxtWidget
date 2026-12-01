@@ -82,6 +82,7 @@ private data class MemoRow(
     val fav: Boolean,
     val manual: Boolean,
     val size: Long,
+    val rem: com.ghghuser.fusenizetxt.data.Reminder? = null,
 )
 
 /** アプリアイコンから起動した時の一覧画面（開いたファイル / フォルダ内） */
@@ -122,9 +123,10 @@ class MainActivity : ComponentActivity() {
     private fun loadRows(store: Store, tab: Int): List<MemoRow> {
         val fav = store.favorites()
         val man = store.manualSet()
+        val rems = com.ghghuser.fusenizetxt.data.Reminders.all(this)
         fun make(uri: Uri, name: String, mod: Long, size: Long): MemoRow {
             val key = uri.toString()
-            return MemoRow(uri, name, mod, store.createdAt(key) ?: mod, key in fav, key in man || !MemoRepo.hasNumberPrefix(name), size)
+            return MemoRow(uri, name, mod, store.createdAt(key) ?: mod, key in fav, key in man || !MemoRepo.hasNumberPrefix(name), size, rems[key])
         }
         return if (tab == 1) {
             MemoRepo.listTxt(this).map { make(it.uri, it.name, it.lastModified, it.size) }
@@ -153,6 +155,7 @@ class MainActivity : ComponentActivity() {
         var paper by remember { mutableIntStateOf(store.appPaper) }
         var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
         var confirmDelete by remember { mutableStateOf(false) }
+        var remDetail by remember { mutableStateOf<MemoRow?>(null) }
         androidx.activity.compose.BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
 
         val owner = LocalLifecycleOwner.current
@@ -317,10 +320,14 @@ class MainActivity : ComponentActivity() {
                                         )
                                     }
                                 }
+                                if (r.rem != null) {
+                                    // リマインダー設定中の印（★の左）。タップで日時・繰り返しを表示
+                                    IconButton(onClick = { remDetail = r }) { Text("⏰") }
+                                }
                                 IconButton(onClick = {
                                     store.setFavorite(r.uri.toString(), !r.fav)
                                     rows = rows.map { if (it.uri == r.uri) it.copy(fav = !r.fav) else it }
-                                }) { Text(if (r.fav) "★" else "☆", color = if (r.fav) cs.primary else onBg.copy(alpha = 0.6f)) }
+                                }) { Text(if (r.fav) "★" else "☆", color = if (r.fav) Color(0xFFFFC107) else onBg.copy(alpha = 0.6f)) }
                             }
                             HorizontalDivider(color = onBg.copy(alpha = 0.12f))
                         }
@@ -328,6 +335,24 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+            remDetail?.let { d ->
+                val rm = d.rem
+                AlertDialog(
+                    onDismissRequest = { remDetail = null },
+                    title = { Text("リマインダー") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(MemoRepo.shownTitle(d.name, d.manual), style = MaterialTheme.typography.bodySmall)
+                            if (rm != null) {
+                                val next = com.ghghuser.fusenizetxt.data.Reminders.nextAfter(rm, System.currentTimeMillis()) ?: rm.time
+                                Text(SimpleDateFormat("yyyy/MM/dd (E) HH:mm", Locale.getDefault()).format(Date(next)), style = MaterialTheme.typography.titleMedium)
+                                Text("繰り返し: " + listOf("1回だけ", "毎日", "毎週").getOrElse(rm.repeat) { "1回だけ" })
+                            }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { remDetail = null }) { Text("閉じる") } },
+                )
+            }
             if (confirmDelete) {
                 AlertDialog(
                     onDismissRequest = { confirmDelete = false },
