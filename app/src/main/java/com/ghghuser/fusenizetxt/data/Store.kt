@@ -280,6 +280,13 @@ class Store(ctx: Context) {
         }
 
     /** 画面の明るさをアプリ内で固定するか（既定はオフ） */
+    /** 表示言語（"ja" のみ対応。英語は未対応で、選択肢だけ用意） */
+    var language: String
+        get() = sp.getString("lang", "ja") ?: "ja"
+        set(v) {
+            sp.edit().putString("lang", v).apply()
+        }
+
     var brightnessLock: Boolean
         get() = sp.getBoolean("brLock", false)
         set(v) {
