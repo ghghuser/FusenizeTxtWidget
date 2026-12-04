@@ -312,6 +312,11 @@ class MainActivity : ComponentActivity() {
                                             style = MaterialTheme.typography.labelSmall,
                                             color = onBg.copy(alpha = 0.5f),
                                         )
+                                        if (r.rem != null) {
+                                            // リマインダー設定中の印（サイズ表示の左）。タップで日時・繰り返しを表示
+                                            Text("⏰", fontSize = 14.sp,
+                                                modifier = Modifier.clickable { remDetail = r }.padding(horizontal = 8.dp, vertical = 2.dp))
+                                        }
                                         Text(
                                             MemoRepo.formatSize(r.size),
                                             modifier = Modifier.padding(end = 8.dp),
@@ -319,10 +324,6 @@ class MainActivity : ComponentActivity() {
                                             color = onBg.copy(alpha = 0.5f),
                                         )
                                     }
-                                }
-                                if (r.rem != null) {
-                                    // リマインダー設定中の印（★の左）。タップで日時・繰り返しを表示
-                                    IconButton(onClick = { remDetail = r }) { Text("⏰") }
                                 }
                                 IconButton(onClick = {
                                     store.setFavorite(r.uri.toString(), !r.fav)
