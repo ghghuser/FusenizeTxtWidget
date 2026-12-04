@@ -177,6 +177,7 @@ class EditActivity : ComponentActivity() {
     private var wantKb = true
     private var exactWarn by mutableStateOf(false)
     private var remTick by mutableStateOf(0)
+    private var suppressIme by mutableStateOf(false) // 開いた直後の位置合わせ中だけ、キーボードの表示要求を止める
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private val uriRef = AtomicReference<Uri?>(null)
 
@@ -219,6 +220,7 @@ class EditActivity : ComponentActivity() {
         // タスク一覧（最近使ったアプリ）のサムネイルにメモの内容が写らないようにする
         if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         wantKb = intent.getBooleanExtra(EXTRA_KB, !store.tapToShowCursor)
+        suppressIme = !wantKb
         if (intent.hasExtra(EXTRA_KB) || store.tapToShowCursor) {
             // スワイプ移動時: キーボードは開閉状態を引き継ぐ（閉じていたら一瞬出ないように、開いていたら早めに出す）
             window.setSoftInputMode(
@@ -832,6 +834,7 @@ class EditActivity : ComponentActivity() {
                     fm.clearFocus()
                 } catch (e: Exception) {
                 }
+                suppressIme = false
             }
         }
         // 下書きの自動退避（保存前にプロセスが落ちても復元できるように）
@@ -1062,6 +1065,12 @@ class EditActivity : ComponentActivity() {
                     ) {
                         if (loaded) {
                             val tf: @Composable (Modifier) -> Unit = { m ->
+                                @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+                                androidx.compose.ui.platform.InterceptPlatformTextInput(
+                                    interceptor = androidx.compose.ui.platform.PlatformTextInputInterceptor { request, next ->
+                                        if (suppressIme) kotlinx.coroutines.awaitCancellation() else next.startInputMethod(request)
+                                    },
+                                ) {
                                 BasicTextField(
                                     value = text,
                                     onValueChange = { applyText(it) },
@@ -1113,6 +1122,7 @@ class EditActivity : ComponentActivity() {
                                         }
                                     },
                                 )
+                                }
                             }
                             if (lineNumbers) {
                                 Row(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
