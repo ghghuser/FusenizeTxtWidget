@@ -915,7 +915,7 @@ class EditActivity : ComponentActivity() {
                 shape = RoundedCornerShape(16.dp),
                 color = panelBg,
                 contentColor = panelFg,
-                modifier = Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.86f)
+                modifier = Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.90f)
                     .pointerInput(navEnabled) {
                         if (!navEnabled) return@pointerInput
                         // 左右のはやいスワイプで前後のメモへ（子の操作は妨げない）
