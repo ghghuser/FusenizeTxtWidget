@@ -58,7 +58,7 @@ class NoteListService : RemoteViewsService() {
             rv.setTextViewTextSize(R.id.w_item, TypedValue.COMPLEX_UNIT_SP, s.textSizeSp.toFloat())
             rv.setTextColor(R.id.w_item, rgbToArgb(s.effectiveTextRgb()))
             rv.setInt(R.id.w_item, "setGravity", when (s.hAlign) { 1 -> Gravity.CENTER_HORIZONTAL; 2 -> Gravity.END; else -> Gravity.START })
-            rv.setOnClickFillInIntent(R.id.w_item, Intent())
+            rv.setOnClickFillInIntent(R.id.w_item, Intent().putExtra(com.ghghuser.fusenizetxt.ui.EditActivity.EXTRA_LINE, position))
             return rv
         }
 
