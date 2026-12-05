@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -297,31 +296,32 @@ class MainActivity : ComponentActivity() {
                                             selected = if (k in selected) selected - k else selected + k
                                         },
                                     )
-                                    .padding(start = 16.dp, top = 3.dp, bottom = 3.dp)
-                                    .height(androidx.compose.foundation.layout.IntrinsicSize.Min),
+                                    .padding(start = 16.dp, top = 3.dp, bottom = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(
-                                        (if (r.uri.toString() in selected) "☑ " else if (selected.isNotEmpty()) "☐ " else "") +
-                                            (if (r.manual) "🐾 " else "🌱 ") +
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        // リマインダー設定中は🐾/🌱を⏰に置き換え（タップで日時・繰り返しを表示）
+                                        Text(
+                                            (if (r.uri.toString() in selected) "☑ " else if (selected.isNotEmpty()) "☐ " else "") +
+                                                (if (r.rem != null) "" else if (r.manual) "🐾 " else "🌱 "),
+                                            color = onBg, style = MaterialTheme.typography.bodyLarge)
+                                        if (r.rem != null) {
+                                            Text("⏰ ", color = onBg, style = MaterialTheme.typography.bodyLarge,
+                                                modifier = Modifier.clickable { remDetail = r }.padding(vertical = 2.dp))
+                                        }
+                                        Text(
                                             MemoRepo.shownTitle(r.name, r.manual),
-                                        maxLines = 1, overflow = TextOverflow.Ellipsis, color = onBg, style = MaterialTheme.typography.bodyLarge)
-                                    Text(
-                                        if (r.modified > 0) dateFmt.format(Date(r.modified)) else "",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = onBg.copy(alpha = 0.5f),
-                                    )
-                                }
-                                // 右側: ⏰は行の中央（★と同じ高さ）、サイズは従来どおり下端
-                                Row(Modifier.fillMaxHeight()) {
-                                    if (r.rem != null) {
-                                        // リマインダー設定中の印（サイズ表示の左）。タップで日時・繰り返しを表示
-                                        Text("⏰", fontSize = 14.sp,
-                                            modifier = Modifier.align(Alignment.CenterVertically)
-                                                .clickable { remDetail = r }.padding(horizontal = 8.dp, vertical = 2.dp))
+                                            modifier = Modifier.weight(1f, fill = false),
+                                            maxLines = 1, overflow = TextOverflow.Ellipsis, color = onBg, style = MaterialTheme.typography.bodyLarge)
                                     }
-                                    Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
+                                    Row(Modifier.fillMaxWidth()) {
+                                        Text(
+                                            if (r.modified > 0) dateFmt.format(Date(r.modified)) else "",
+                                            modifier = Modifier.weight(1f),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = onBg.copy(alpha = 0.5f),
+                                        )
                                         Text(
                                             MemoRepo.formatSize(r.size),
                                             modifier = Modifier.padding(end = 8.dp),
