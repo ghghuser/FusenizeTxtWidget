@@ -31,6 +31,8 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -856,10 +858,10 @@ class EditActivity : ComponentActivity() {
         }
         // キーボードが出て枠が縮んだあと、カーソル位置が見える位置までスクロールし直す
         // （Composeの入力欄は、カーソルが動いたときだけ追従するため、いったん1文字ずらして戻す）
-        val imeInsets = androidx.compose.foundation.layout.WindowInsets.ime
+        val imeInsets = WindowInsets.ime
         val imeDensity = androidx.compose.ui.platform.LocalDensity.current
         LaunchedEffect(loaded) {
-            snapshotFlow { imeInsets.getBottom(imeDensity) }.collectLatest { bottom ->
+            snapshotFlow { imeInsets.getBottom(imeDensity) }.collectLatest { bottom: Int ->
                 if (bottom <= 0 || !loaded) return@collectLatest
                 delay(200) // キーボードの出現アニメーションが落ち着くのを待つ
                 val v = text
