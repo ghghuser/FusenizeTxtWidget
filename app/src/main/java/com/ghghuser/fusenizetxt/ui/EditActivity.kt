@@ -61,6 +61,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -850,6 +852,25 @@ class EditActivity : ComponentActivity() {
                 } catch (e: Exception) {
                 }
                 suppressIme = false
+            }
+        }
+        // キーボードが出て枠が縮んだあと、カーソル位置が見える位置までスクロールし直す
+        // （Composeの入力欄は、カーソルが動いたときだけ追従するため、いったん1文字ずらして戻す）
+        val imeInsets = androidx.compose.foundation.layout.WindowInsets.ime
+        val imeDensity = androidx.compose.ui.platform.LocalDensity.current
+        LaunchedEffect(loaded) {
+            snapshotFlow { imeInsets.getBottom(imeDensity) }.collectLatest { bottom ->
+                if (bottom <= 0 || !loaded) return@collectLatest
+                delay(200) // キーボードの出現アニメーションが落ち着くのを待つ
+                val v = text
+                val sel = v.selection
+                if (!sel.collapsed || v.text.isEmpty()) return@collectLatest
+                val alt = if (sel.end < v.text.length) sel.end + 1 else sel.end - 1
+                text = v.copy(selection = TextRange(alt))
+                kotlinx.coroutines.android.awaitFrame()
+                kotlinx.coroutines.android.awaitFrame()
+                // その間に入力があれば戻さない（入力を巻き戻さないため）
+                if (text.text == v.text) text = text.copy(selection = sel)
             }
         }
         // 下書きの自動退避（保存前にプロセスが落ちても復元できるように）
