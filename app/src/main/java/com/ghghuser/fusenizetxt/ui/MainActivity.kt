@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -296,7 +297,8 @@ class MainActivity : ComponentActivity() {
                                             selected = if (k in selected) selected - k else selected + k
                                         },
                                     )
-                                    .padding(start = 16.dp, top = 3.dp, bottom = 3.dp),
+                                    .padding(start = 16.dp, top = 3.dp, bottom = 3.dp)
+                                    .height(androidx.compose.foundation.layout.IntrinsicSize.Min),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(Modifier.weight(1f)) {
@@ -305,18 +307,21 @@ class MainActivity : ComponentActivity() {
                                             (if (r.manual) "🐾 " else "🌱 ") +
                                             MemoRepo.shownTitle(r.name, r.manual),
                                         maxLines = 1, overflow = TextOverflow.Ellipsis, color = onBg, style = MaterialTheme.typography.bodyLarge)
-                                    Row(Modifier.fillMaxWidth()) {
-                                        Text(
-                                            if (r.modified > 0) dateFmt.format(Date(r.modified)) else "",
-                                            modifier = Modifier.weight(1f),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = onBg.copy(alpha = 0.5f),
-                                        )
-                                        if (r.rem != null) {
-                                            // リマインダー設定中の印（サイズ表示の左）。タップで日時・繰り返しを表示
-                                            Text("⏰", fontSize = 14.sp,
-                                                modifier = Modifier.clickable { remDetail = r }.padding(horizontal = 8.dp, vertical = 2.dp))
-                                        }
+                                    Text(
+                                        if (r.modified > 0) dateFmt.format(Date(r.modified)) else "",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = onBg.copy(alpha = 0.5f),
+                                    )
+                                }
+                                // 右側: ⏰は行の中央（★と同じ高さ）、サイズは従来どおり下端
+                                Row(Modifier.fillMaxHeight()) {
+                                    if (r.rem != null) {
+                                        // リマインダー設定中の印（サイズ表示の左）。タップで日時・繰り返しを表示
+                                        Text("⏰", fontSize = 14.sp,
+                                            modifier = Modifier.align(Alignment.CenterVertically)
+                                                .clickable { remDetail = r }.padding(horizontal = 8.dp, vertical = 2.dp))
+                                    }
+                                    Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
                                         Text(
                                             MemoRepo.formatSize(r.size),
                                             modifier = Modifier.padding(end = 8.dp),
