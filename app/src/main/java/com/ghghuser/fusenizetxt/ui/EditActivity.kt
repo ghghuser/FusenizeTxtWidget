@@ -21,6 +21,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,6 +66,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -822,6 +825,7 @@ class EditActivity : ComponentActivity() {
             dlg = Dlg.REMIND
         }
         val focus = remember { FocusRequester() }
+        val scrollState = rememberScrollState() // 本文の外側スクロール（行番号あり・なし共通）
         val cs = MaterialTheme.colorScheme
 
         var appBgSel by remember { mutableStateOf(store.editorBgColor) }
@@ -856,23 +860,39 @@ class EditActivity : ComponentActivity() {
                 suppressIme = false
             }
         }
-        // キーボードが出て枠が縮んだあと、カーソル位置が見える位置までスクロールし直す
-        // （Composeの入力欄は、カーソルが動いたときだけ追従するため、いったん1文字ずらして戻す）
+        // 入力欄は常に外側のスクロール(scrollState)に載せている。
+        // カーソルが見える範囲に入っていなければ、カーソルは動かさず、外側のスクロール位置だけを直接合わせる
         val imeInsets = WindowInsets.ime
         val imeDensity = androidx.compose.ui.platform.LocalDensity.current
+        val ensureCursorVisible: suspend () -> Unit = ensure@{
+            val lay = tl ?: return@ensure
+            val sel = text.selection
+            val vp = scrollState.viewportSize
+            if (vp <= 0 || !sel.collapsed || text.text.isEmpty()) return@ensure
+            val r = lay.getCursorRect(sel.end.coerceIn(0, lay.layoutInput.text.length))
+            val margin = with(imeDensity) { 8.dp.toPx() }.toInt()
+            val cur = scrollState.value
+            val top = r.top.toInt()
+            val bottom = r.bottom.toInt()
+            if (bottom + margin > cur + vp) {
+                scrollState.scrollTo((bottom + margin - vp).coerceAtLeast(0))
+            } else if (top - margin < cur) {
+                scrollState.scrollTo((top - margin).coerceAtLeast(0))
+            }
+        }
+        // 開いた直後: 文字の配置が決まったら、カーソル（ウィジェットの行タップ位置、なければ末尾）が見える位置にそろえる
         LaunchedEffect(loaded) {
-            snapshotFlow { imeInsets.getBottom(imeDensity) }.collectLatest { bottom: Int ->
-                if (bottom <= 0 || !loaded) return@collectLatest
+            if (!loaded) return@LaunchedEffect
+            snapshotFlow { tl }.filterNotNull().first()
+            delay(200)
+            ensureCursorVisible()
+        }
+        // キーボードが出て枠が縮んだあと
+        LaunchedEffect(loaded) {
+            snapshotFlow { imeInsets.getBottom(imeDensity) to scrollState.viewportSize }.collectLatest { st: Pair<Int, Int> ->
+                if (st.first <= 0 || !loaded) return@collectLatest
                 delay(200) // キーボードの出現アニメーションが落ち着くのを待つ
-                val v = text
-                val sel = v.selection
-                if (!sel.collapsed || v.text.isEmpty()) return@collectLatest
-                val alt = if (sel.end < v.text.length) sel.end + 1 else sel.end - 1
-                text = v.copy(selection = TextRange(alt))
-                kotlinx.coroutines.android.awaitFrame()
-                kotlinx.coroutines.android.awaitFrame()
-                // その間に入力があれば戻さない（入力を巻き戻さないため）
-                if (text.text == v.text) text = text.copy(selection = sel)
+                ensureCursorVisible()
             }
         }
         // 下書きの自動退避（保存前にプロセスが落ちても復元できるように）
@@ -1162,8 +1182,10 @@ class EditActivity : ComponentActivity() {
                                 )
                                 }
                             }
-                            if (lineNumbers) {
-                                Row(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                            BoxWithConstraints(Modifier.fillMaxSize()) {
+                                val viewH = maxHeight // 空白部分のタップでも入力欄にフォーカスできるよう、入力欄の最小高さを表示領域に合わせる
+                                Row(Modifier.fillMaxSize().verticalScroll(scrollState)) {
+                                    if (lineNumbers) {
                                     val digits = (text.text.count { it == '\n' } + 1).toString().length
                                     val numW = with(androidx.compose.ui.platform.LocalDensity.current) {
                                         ((if (widgetMode) style.editSizeSp else 16) * 0.62f * digits).sp.toDp()
@@ -1192,10 +1214,9 @@ class EditActivity : ComponentActivity() {
                                             }
                                         }
                                     }
-                                    tf(Modifier.weight(1f).heightIn(min = 420.dp))
+                                    }
+                                    tf(Modifier.weight(1f).heightIn(min = viewH))
                                 }
-                            } else {
-                                tf(Modifier.fillMaxSize())
                             }
                         } else {
                             Text("読み込み中…", color = editorFg)
